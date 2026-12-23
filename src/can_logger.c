@@ -41,6 +41,7 @@ void logger_yaz(CANLogger *logger, CANFrame *frame, double timestamp)
     }
 
     fprintf(logger->dosya, "\n");
+    fflush(logger->dosya);
     logger->mesaj_sayisi++;
 }
 
