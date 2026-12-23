@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import Gauge from "./Gauge";
 import BarGauge from "./BarGauge";
+import LogAnalyzer from "./LogAnalyzer";
 
 const ANOMALI_META = {
   1: { tag: "DLC>8", color: "#ef4444" },
@@ -17,6 +18,7 @@ export default function App() {
   const [toastlar, setToastlar] = useState([]);
   const [idFilter, setIdFilter] = useState("ALL");
   const [autoFuzz, setAutoFuzz] = useState(true);
+  const [mode, setMode] = useState("live");
   const aktifToastlar = useRef({});
 
   function toast(mesaj, tip = "warn") {
@@ -96,6 +98,31 @@ export default function App() {
           </div>
         </div>
 
+        <div style={{ display: "flex", gap: "8px", alignItems: "center", flexWrap: "wrap" }}>
+          <button
+            onClick={() => setMode("live")}
+            style={{
+              ...s.smallBtn,
+              padding: "7px 12px",
+              borderColor: mode === "live" ? "var(--amber)" : "var(--border)",
+              color: mode === "live" ? "var(--amber)" : "var(--muted)",
+            }}
+          >
+            LIVE SIMULATOR
+          </button>
+          <button
+            onClick={() => setMode("log")}
+            style={{
+              ...s.smallBtn,
+              padding: "7px 12px",
+              borderColor: mode === "log" ? "var(--amber)" : "var(--border)",
+              color: mode === "log" ? "var(--amber)" : "var(--muted)",
+            }}
+          >
+            LOG ANALYZER
+          </button>
+        </div>
+
         <div style={s.statStrip}>
           <StatBox label="FRAMES" value={stats.toplam_mesaj} />
           <StatBox label="DROPPED" value={stats.dusurulen_mesaj} alert={stats.dusurulen_mesaj > 0} />
@@ -104,7 +131,9 @@ export default function App() {
         </div>
       </header>
 
-      {!veri ? (
+      {mode === "log" ? (
+        <LogAnalyzer />
+      ) : !veri ? (
         <div style={s.emptyBox}>
           <div className="mono" style={{ fontSize: "13px", color: "var(--muted)" }}>
             NO TELEMETRY SIGNAL ON <span style={{ color: "var(--amber)" }}>/can_dashboard.json</span>

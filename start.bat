@@ -21,7 +21,7 @@ if %errorlevel% equ 0 (
 )
 
 echo Derleniyor (%CC%)...
-"%CC%" -Wall -o bin\can_sim.exe src\main.c src\can_frame.c src\can_bus.c src\can_node.c src\ecu_motor.c src\ecu_abs.c src\ecu_dashboard.c src\ecu_airbag.c src\ecu_klima.c src\ecu_direksiyon.c src\ecu_kabin.c src\ecu_lastik.c src\can_json.c src\can_logger.c src\can_parser.c src\can_fuzzer.c src\can_detector.c
+"%CC%" -Wall -o bin\can_sim.exe src\main.c src\can_frame.c src\can_bus.c src\can_node.c src\ecu_motor.c src\ecu_abs.c src\ecu_dashboard.c src\ecu_airbag.c src\ecu_klima.c src\ecu_direksiyon.c src\ecu_kabin.c src\ecu_lastik.c src\can_json.c src\can_logger.c src\can_parser.c src\can_fuzzer.c src\can_detector.c src\can_dbc.c
 
 if %errorlevel% neq 0 (
     echo.

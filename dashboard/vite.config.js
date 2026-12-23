@@ -7,6 +7,17 @@ function canCommandPlugin() {
   return {
     name: 'can-command-plugin',
     configureServer(server) {
+      server.middlewares.use('/api/sample-log', (req, res) => {
+        const logPath = path.resolve(import.meta.dirname, '../logs/anomali.log')
+        if (!fs.existsSync(logPath)) {
+          res.statusCode = 404
+          res.end('No sample log found')
+          return
+        }
+        res.setHeader('Content-Type', 'text/plain; charset=utf-8')
+        res.end(fs.readFileSync(logPath, 'utf8'))
+      })
+
       server.middlewares.use('/api/cmd', (req, res) => {
         if (req.method !== 'POST') {
           res.statusCode = 405

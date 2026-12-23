@@ -1,4 +1,4 @@
-GCC = "C:/Program Files/CodeBlocks/MinGW/bin/gcc.exe"
+GCC ?= gcc
 FLAGS = -Wall -Wextra
 SRC = src
 BIN = bin
