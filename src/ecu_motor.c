@@ -7,11 +7,13 @@ void motor_baslat(MotorECU *ecu, CANBus *bus)
     ecu->rpm            = 800;  /* rolvanti */
     ecu->sicaklik       = 20;   /* baslangic sicakligi */
     ecu->yakit_seviyesi = 100;
+    ecu->yakit_adim     = 0;
+    ecu->rpm_sayac      = 0;
 }
 
 void motor_guncelle(MotorECU *ecu)
 {
-    unsigned char data[2];
+    unsigned char data[4];
 
     /* motor sogukken rpm dusuk kalsin, isininca normal araliga gec */
     int rpm_max = (ecu->sicaklik < 60) ? 1500 : 6000;
@@ -32,10 +34,12 @@ void motor_guncelle(MotorECU *ecu)
             ecu->yakit_seviyesi--;
     }
 
-    /* rpm'i 2 byte olarak gonder (big-endian) */
+    /* rpm'i 2 byte + rolling counter + xor checksum olarak gonder */
     data[0] = (ecu->rpm >> 8) & 0xFF;
     data[1] = (ecu->rpm >> 0) & 0xFF;
-    node_gonder(&ecu->node, MOTOR_RPM_ID, data, 2);
+    data[2] = ecu->rpm_sayac++;
+    data[3] = CAN_RPM_CHECKSUM(data[0], data[1], data[2]);
+    node_gonder(&ecu->node, MOTOR_RPM_ID, data, DLC_MOTOR_RPM);
 
     /* sicaklik 1 byte yeter */
     data[0] = (unsigned char)ecu->sicaklik;

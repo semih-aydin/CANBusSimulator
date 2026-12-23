@@ -15,7 +15,7 @@ function canCommandPlugin() {
         }
         const url = new URL(req.url, 'http://localhost')
         const action = (url.searchParams.get('action') || '').trim()
-        const allowed = new Set(['FUZZ_0', 'FUZZ_1', 'FUZZ_2', 'FUZZ_3', 'AUTO_ON', 'AUTO_OFF'])
+        const allowed = new Set(['FUZZ_0', 'FUZZ_1', 'FUZZ_2', 'FUZZ_3', 'FUZZ_5', 'AUTO_ON', 'AUTO_OFF'])
         if (!allowed.has(action)) {
           res.statusCode = 400
           res.end('Invalid action')

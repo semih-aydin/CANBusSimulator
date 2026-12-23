@@ -17,13 +17,13 @@ sim:
 	if not exist $(LOGS) mkdir $(LOGS)
 	$(GCC) $(FLAGS) -o $(BIN)/can_sim.exe \
 		$(SRC)/main.c $(ORTAK) \
-		$(SRC)/can_logger.c $(SRC)/can_fuzzer.c $(SRC)/can_detector.c $(SRC)/can_json.c
+		$(SRC)/can_logger.c $(SRC)/can_fuzzer.c $(SRC)/can_detector.c $(SRC)/can_json.c $(SRC)/can_dbc.c
 
 check:
 	if not exist $(BIN) mkdir $(BIN)
 	$(GCC) $(FLAGS) -I$(SRC) -o $(BIN)/can_unittest.exe \
 		tests/test_can.c $(ORTAK) \
-		$(SRC)/can_logger.c $(SRC)/can_fuzzer.c $(SRC)/can_detector.c $(SRC)/can_json.c
+		$(SRC)/can_logger.c $(SRC)/can_fuzzer.c $(SRC)/can_detector.c $(SRC)/can_json.c $(SRC)/can_dbc.c
 	$(BIN)\can_unittest.exe
 
 # derle + calistir

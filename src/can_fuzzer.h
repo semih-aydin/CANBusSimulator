@@ -10,6 +10,7 @@
 #define FUZZ_DEGER_TASMA       2  /* bilinen id ama deger aralik disi */
 #define FUZZ_FLOOD             3  /* ayni id'den cok fazla mesaj */
 #define FUZZ_RASTGELE          4  /* tamamen rastgele her sey */
+#define FUZZ_SPOOF             5  /* sahte checksum / replay counter */
 
 typedef struct {
     CANBus *bus;

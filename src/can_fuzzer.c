@@ -62,23 +62,37 @@ void fuzzer_gonder(CANFuzzer *fuzzer, int tip)
         break;
 
     case FUZZ_DEGER_TASMA:
-        /* bilinen id ama deger aralik disi */
-        frame.id  = ID_MOTOR_RPM;
-        frame.dlc = DLC_MOTOR_RPM;
-        /* rpm max 8000, biz 60000+ gonderiyoruz */
+        /* bilinen id ama deger aralik disi (gecerli checksum ile) */
+        frame.id      = ID_MOTOR_RPM;
+        frame.dlc     = DLC_MOTOR_RPM;
         frame.data[0] = 0xEA; /* 0xEA60 = 60000 */
         frame.data[1] = 0x60;
+        frame.data[2] = (unsigned char)(fuzzer->toplam_gonderilen + 1);
+        frame.data[3] = CAN_RPM_CHECKSUM(frame.data[0], frame.data[1], frame.data[2]);
         break;
 
     case FUZZ_FLOOD:
-        /* ayni id'den 10 mesaj arka arkaya */
-        frame.id  = ID_MOTOR_RPM;
-        frame.dlc = DLC_MOTOR_RPM;
-        frame.data[0] = rand() % 256;
-        frame.data[1] = rand() % 256;
-        for (i = 0; i < 10; i++)
+        /* ayni id'den 10 mesaj arka arkaya (gecerli RPM ve checksum ile) */
+        frame.id      = ID_MOTOR_RPM;
+        frame.dlc     = DLC_MOTOR_RPM;
+        frame.data[0] = 0x09; /* 2500 rpm */
+        frame.data[1] = 0xC4;
+        for (i = 0; i < 10; i++) {
+            frame.data[2] = (unsigned char)(fuzzer->toplam_gonderilen + i + 1);
+            frame.data[3] = CAN_RPM_CHECKSUM(frame.data[0], frame.data[1], frame.data[2]);
             frame_gonder(fuzzer, &frame);
+        }
         return; /* zaten gonderdik, altta tekrar gonderme */
+
+    case FUZZ_SPOOF:
+        /* gecerli gorunumlu RPM ama bozuk checksum / sahte ECU */
+        frame.id      = ID_MOTOR_RPM;
+        frame.dlc     = DLC_MOTOR_RPM;
+        frame.data[0] = 0x11; /* 4500 rpm */
+        frame.data[1] = 0x94;
+        frame.data[2] = 0xAA;
+        frame.data[3] = (unsigned char)(CAN_RPM_CHECKSUM(frame.data[0], frame.data[1], frame.data[2]) ^ 0xFF);
+        break;
 
     case FUZZ_RASTGELE:
     default:

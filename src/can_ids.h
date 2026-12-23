@@ -27,10 +27,13 @@
 #define HIZ_MAX     250
 
 /* beklenen dlc degerleri */
-#define DLC_MOTOR_RPM    2
+#define DLC_MOTOR_RPM    4  /* [rpm_hi, rpm_lo, rolling_counter, xor_checksum] */
 #define DLC_MOTOR_SICAK  1
 #define DLC_MOTOR_YAKIT  1
 #define DLC_ABS_TEKERLEK 4
 #define DLC_ABS_FREN     2
+
+#define CAN_RPM_CHECKSUM(d0, d1, cnt) \
+    ((unsigned char)((ID_MOTOR_RPM & 0xFF) ^ (unsigned char)(d0) ^ (unsigned char)(d1) ^ (unsigned char)(cnt)))
 
 #endif

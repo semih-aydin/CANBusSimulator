@@ -3,6 +3,7 @@
 #include "can_detector.h"
 #include "can_logger.h"
 #include "can_json.h"
+#include "can_dbc.h"
 #include "ecu_motor.h"
 #include "ecu_abs.h"
 #include "ecu_dashboard.h"
@@ -32,6 +33,7 @@ static void komut_isle(CANFuzzer *fuzzer, int *auto_fuzz)
         else if (strncmp(buf, "FUZZ_1", 6) == 0) fuzzer_gonder(fuzzer, FUZZ_BILINMEYEN_ID);
         else if (strncmp(buf, "FUZZ_2", 6) == 0) fuzzer_gonder(fuzzer, FUZZ_DEGER_TASMA);
         else if (strncmp(buf, "FUZZ_3", 6) == 0) fuzzer_gonder(fuzzer, FUZZ_FLOOD);
+        else if (strncmp(buf, "FUZZ_5", 6) == 0) fuzzer_gonder(fuzzer, FUZZ_SPOOF);
         else if (strncmp(buf, "AUTO_ON", 7) == 0)  *auto_fuzz = 1;
         else if (strncmp(buf, "AUTO_OFF", 8) == 0) *auto_fuzz = 0;
     }
@@ -39,8 +41,16 @@ static void komut_isle(CANFuzzer *fuzzer, int *auto_fuzz)
     remove(CMD_DOSYA);
 }
 
-int main()
+int main(int argc, char **argv)
 {
+    if (argc > 1 && strcmp(argv[1], "--export-dbc") == 0) {
+        if (dbc_yaz("logs/canbus.dbc") == 0) {
+            printf("DBC exported to logs/canbus.dbc\n");
+            return 0;
+        }
+        return 1;
+    }
+
     CANBus        bus;
     MotorECU      motor;
     AbsECU        abs_ecu;
@@ -73,6 +83,7 @@ int main()
 
     logger_baslat(&anomali_logger, ANOMALI_LOG);
     detector_baslat(&detector, &anomali_logger);
+    dbc_yaz("logs/canbus.dbc");
 
     printf("CAN Bus Simulator baslatildi.\n");
 

@@ -7,6 +7,7 @@ const ANOMALI_META = {
   2: { tag: "UNKNOWN_ID", color: "#f59e0b" },
   3: { tag: "OUT_OF_RANGE", color: "#ef4444" },
   4: { tag: "FLOOD", color: "#ef4444" },
+  5: { tag: "SPOOF/REPLAY", color: "#f59e0b" },
 };
 
 const KNOWN_IDS = ["ALL", "0x100", "0x101", "0x102", "0x200", "0x201", "0x300", "0x301", "0x302", "0x303", "0x304"];
@@ -191,6 +192,9 @@ export default function App() {
                 </button>
                 <button style={s.attackBtn} onClick={() => sendCmd("FUZZ_2", "RPM OVERFLOW (60k)")}>
                   RPM OVERFLOW
+                </button>
+                <button style={{ ...s.attackBtn, gridColumn: "1 / -1", borderColor: "var(--amber)" }} onClick={() => sendCmd("FUZZ_5", "SPOOF / REPLAY RPM")}>
+                  INJECT SPOOF / REPLAY (BAD CHECKSUM)
                 </button>
               </div>
             </Panel>

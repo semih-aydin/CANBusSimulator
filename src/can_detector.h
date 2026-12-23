@@ -10,6 +10,7 @@
 #define ANOMALI_BILINMEYEN_ID  2
 #define ANOMALI_DEGER_ARALIK   3
 #define ANOMALI_FLOOD          4
+#define ANOMALI_SPOOF          5
 
 #define MAX_TAKIP_ID    32
 #define MAX_SON_ANOMALI 8
@@ -30,11 +31,13 @@ typedef struct {
 } AnomaliKayit;
 
 typedef struct {
-    IDSayac      sayaclar[MAX_TAKIP_ID];
-    AnomaliKayit son_anomaliler[MAX_SON_ANOMALI];
-    int          son_anomali_sayisi;
-    CANLogger    *logger;         /* anomalileri log'a da yaz */
-    int          toplam_anomali;
+    IDSayac       sayaclar[MAX_TAKIP_ID];
+    AnomaliKayit  son_anomaliler[MAX_SON_ANOMALI];
+    int           son_anomali_sayisi;
+    CANLogger     *logger;         /* anomalileri log'a da yaz */
+    int           toplam_anomali;
+    unsigned char son_rpm_sayac;
+    int           rpm_sayac_basladi;
 } CANDetector;
 
 void detector_baslat(CANDetector *detector, CANLogger *logger);

@@ -11,6 +11,8 @@ void detector_baslat(CANDetector *detector, CANLogger *logger)
     detector->logger             = logger;
     detector->toplam_anomali     = 0;
     detector->son_anomali_sayisi = 0;
+    detector->son_rpm_sayac      = 0;
+    detector->rpm_sayac_basladi  = 0;
     for (i = 0; i < MAX_TAKIP_ID; i++)
         detector->sayaclar[i].dolu = 0;
 }
@@ -96,8 +98,22 @@ int detector_kontrol(CANDetector *detector, CANFrame *frame, double timestamp)
         return ANOMALI_BILINMEYEN_ID;
     }
 
-    /* --- Kural 3: Deger aralik kontrolu --- */
+    /* --- Kural 3: Deger aralik & SecOC (checksum / rolling counter) kontrolu --- */
     if (frame->id == ID_MOTOR_RPM && frame->dlc == DLC_MOTOR_RPM) {
+        unsigned char beklenen_cs = CAN_RPM_CHECKSUM(frame->data[0], frame->data[1], frame->data[2]);
+        if (frame->data[3] != beklenen_cs) {
+            anomali_logla(detector, frame, timestamp,
+                          ANOMALI_SPOOF, "Sahte frame (checksum hatasi)");
+            return ANOMALI_SPOOF;
+        }
+        if (detector->rpm_sayac_basladi && frame->data[2] == detector->son_rpm_sayac) {
+            anomali_logla(detector, frame, timestamp,
+                          ANOMALI_SPOOF, "Replay saldirisi (tekrar counter)");
+            return ANOMALI_SPOOF;
+        }
+        detector->son_rpm_sayac     = frame->data[2];
+        detector->rpm_sayac_basladi = 1;
+
         rpm = (frame->data[0] << 8) | frame->data[1];
         if (rpm < RPM_MIN || rpm > RPM_MAX) {
             anomali_logla(detector, frame, timestamp,

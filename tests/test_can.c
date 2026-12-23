@@ -1,4 +1,5 @@
 #include "can_bus.h"
+#include "can_dbc.h"
 #include "can_detector.h"
 #include "can_fuzzer.h"
 #include "can_ids.h"
@@ -6,6 +7,23 @@
 #include <assert.h>
 #include <stdio.h>
 #include <string.h>
+
+static CANFrame make_rpm_frame(int rpm, unsigned char counter, int corrupt_cs)
+{
+    CANFrame f;
+    f.id      = ID_MOTOR_RPM;
+    f.dlc     = DLC_MOTOR_RPM;
+    f.uzun_id = 0;
+    f.rtr     = 0;
+    memset(f.data, 0, sizeof(f.data));
+    f.data[0] = (unsigned char)((rpm >> 8) & 0xFF);
+    f.data[1] = (unsigned char)(rpm & 0xFF);
+    f.data[2] = counter;
+    f.data[3] = CAN_RPM_CHECKSUM(f.data[0], f.data[1], f.data[2]);
+    if (corrupt_cs)
+        f.data[3] ^= 0xFF;
+    return f;
+}
 
 static void test_arbitration_priority(void)
 {
@@ -29,7 +47,7 @@ static void test_arbitration_priority(void)
 static void test_ring_buffer_wrap_and_drop_count(void)
 {
     CANBus bus;
-    CANFrame f = {.id = ID_MOTOR_RPM, .dlc = 2, .data = {0x07, 0xD0}, .uzun_id = 0, .rtr = 0};
+    CANFrame f = make_rpm_frame(2000, 1, 0);
     int i;
 
     bus_baslat(&bus);
@@ -50,8 +68,7 @@ static void test_detector_rules_and_flood_reset(void)
     CANDetector det;
     CANFrame bad_dlc = {.id = ID_MOTOR_RPM, .dlc = 9, .data = {0}, .uzun_id = 0, .rtr = 0};
     CANFrame bad_id  = {.id = 0x555, .dlc = 2, .data = {0}, .uzun_id = 0, .rtr = 0};
-    CANFrame bad_rpm = {.id = ID_MOTOR_RPM, .dlc = 2, .data = {0xEA, 0x60}, .uzun_id = 0, .rtr = 0};
-    CANFrame ok_rpm  = {.id = ID_MOTOR_RPM, .dlc = 2, .data = {0x0B, 0xB8}, .uzun_id = 0, .rtr = 0};
+    CANFrame bad_rpm = make_rpm_frame(60000, 1, 0);
     int i;
 
     detector_baslat(&det, NULL);
@@ -61,12 +78,29 @@ static void test_detector_rules_and_flood_reset(void)
     assert(det.son_anomali_sayisi == 3);
     assert(det.son_anomaliler[0].tip == ANOMALI_DEGER_ARALIK);
 
-    for (i = 0; i < 5; i++)
-        assert(detector_kontrol(&det, &ok_rpm, 0.4) == ANOMALI_YOK);
-    assert(detector_kontrol(&det, &ok_rpm, 0.4) == ANOMALI_FLOOD);
+    for (i = 0; i < 5; i++) {
+        CANFrame ok = make_rpm_frame(3000, (unsigned char)(10 + i), 0);
+        assert(detector_kontrol(&det, &ok, 0.4) == ANOMALI_YOK);
+    }
+    CANFrame flood_frame = make_rpm_frame(3000, 15, 0);
+    assert(detector_kontrol(&det, &flood_frame, 0.4) == ANOMALI_FLOOD);
 
     detector_sayac_sifirla(&det);
-    assert(detector_kontrol(&det, &ok_rpm, 0.5) == ANOMALI_YOK);
+    CANFrame after_reset = make_rpm_frame(3000, 16, 0);
+    assert(detector_kontrol(&det, &after_reset, 0.5) == ANOMALI_YOK);
+}
+
+static void test_spoof_and_replay_detection(void)
+{
+    CANDetector det;
+    CANFrame valid1  = make_rpm_frame(2500, 1, 0);
+    CANFrame replay1 = make_rpm_frame(2500, 1, 0);
+    CANFrame spoofed = make_rpm_frame(4000, 2, 1);
+
+    detector_baslat(&det, NULL);
+    assert(detector_kontrol(&det, &valid1,  0.1) == ANOMALI_YOK);
+    assert(detector_kontrol(&det, &replay1, 0.2) == ANOMALI_SPOOF);
+    assert(detector_kontrol(&det, &spoofed, 0.3) == ANOMALI_SPOOF);
 }
 
 static void test_fuzzer_caught_by_detector(void)
@@ -74,21 +108,22 @@ static void test_fuzzer_caught_by_detector(void)
     CANBus bus;
     CANFuzzer fuzzer;
     CANDetector det;
-    int tip, i;
+    int tips[] = {FUZZ_GECERSIZ_DLC, FUZZ_BILINMEYEN_ID, FUZZ_DEGER_TASMA, FUZZ_FLOOD, FUZZ_SPOOF};
+    int k, i;
 
     bus_baslat(&bus);
     fuzzer_baslat(&fuzzer, &bus);
     detector_baslat(&det, NULL);
 
-    for (tip = 0; tip < 4; tip++) {
+    for (k = 0; k < 5; k++) {
         int before = det.toplam_anomali;
         int start_idx = bus.yazi_indeksi;
         int prev_total = bus.toplam_mesaj;
-        fuzzer_gonder(&fuzzer, tip);
+        fuzzer_gonder(&fuzzer, tips[k]);
         int count = bus.toplam_mesaj - prev_total;
         for (i = 0; i < count; i++) {
             int idx = (start_idx + i) % BUS_KUYRUK_BOYUTU;
-            detector_kontrol(&det, &bus.slots[idx], 1.0 + tip);
+            detector_kontrol(&det, &bus.slots[idx], 1.0 + k);
         }
         detector_sayac_sifirla(&det);
         assert(det.toplam_anomali > before);
@@ -109,10 +144,7 @@ static void test_atomic_json_write(void)
     v.toplam_mesaj = 42;
     v.toplam_anomali = 1;
     v.son_frame_sayisi = 1;
-    v.son_frameler[0].id = ID_MOTOR_RPM;
-    v.son_frameler[0].dlc = 2;
-    v.son_frameler[0].data[0] = 0x0C;
-    v.son_frameler[0].data[1] = 0x80;
+    v.son_frameler[0] = make_rpm_frame(3200, 1, 0);
     v.anomaliler = &a;
     v.anomali_sayisi = 1;
 
@@ -132,13 +164,34 @@ static void test_atomic_json_write(void)
     assert(strstr(buf, "\"Bilinmeyen ID\"") != NULL);
 }
 
+static void test_dbc_export(void)
+{
+    FILE *f;
+    char buf[4096];
+    size_t n;
+
+    assert(dbc_yaz("bin/test_canbus.dbc") == 0);
+    f = fopen("bin/test_canbus.dbc", "r");
+    assert(f != NULL);
+    n = fread(buf, 1, sizeof(buf) - 1, f);
+    buf[n] = '\0';
+    fclose(f);
+    remove("bin/test_canbus.dbc");
+
+    assert(strstr(buf, "BO_ 256 Motor_RPM: 4 MotorECU") != NULL);
+    assert(strstr(buf, "SG_ Rolling_Counter") != NULL);
+    assert(strstr(buf, "BO_ 772 Tire_Pressure: 4 LastikECU") != NULL);
+}
+
 int main(void)
 {
     test_arbitration_priority();
     test_ring_buffer_wrap_and_drop_count();
     test_detector_rules_and_flood_reset();
+    test_spoof_and_replay_detection();
     test_fuzzer_caught_by_detector();
     test_atomic_json_write();
-    printf("ALL CAN UNIT TESTS PASSED (5/5)\n");
+    test_dbc_export();
+    printf("ALL CAN UNIT TESTS PASSED (7/7)\n");
     return 0;
 }
