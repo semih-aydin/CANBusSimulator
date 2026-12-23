@@ -1,2 +1,41 @@
-* { margin: 0; padding: 0; box-sizing: border-box; }
-body { background: #111; }
+:root {
+  --bg: #0c0e11;
+  --surface: #12151a;
+  --surface-2: #181c23;
+  --border: #222730;
+  --text: #e6e9ef;
+  --muted: #8b94a3;
+  --dim: #555d6b;
+  --amber: #f59e0b;
+  --green: #22c55e;
+  --red: #ef4444;
+  --mono: 'JetBrains Mono', ui-monospace, monospace;
+  --sans: 'IBM Plex Sans', -apple-system, sans-serif;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+.mono {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+
+button {
+  font-family: var(--mono);
+  cursor: pointer;
+}
+
+button:active {
+  transform: translateY(1px);
+}

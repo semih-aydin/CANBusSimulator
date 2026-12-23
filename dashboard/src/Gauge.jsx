@@ -1,74 +1,89 @@
-/* Dairesel gösterge — RPM ve hız için */
-export default function Gauge({ label, value, min, max, unit, renk }) {
-  const aci_baslangic = 135;
-  const aci_aralik    = 270;
+/* Circular automotive telemetry gauge */
+export default function Gauge({ label, value, min, max, unit, renk = "#f59e0b" }) {
+  const startAngle = 135;
+  const sweepAngle = 270;
 
-  const safeValue = (value == null || isNaN(value)) ? min : value;
-  const yuzde  = (max === min) ? 0 : Math.min(Math.max((safeValue - min) / (max - min), 0), 1);
-  const aci    = aci_baslangic + yuzde * aci_aralik;
+  const safeValue = value == null || Number.isNaN(value) ? min : value;
+  const ratio = max === min ? 0 : Math.min(Math.max((safeValue - min) / (max - min), 0), 1);
+  const angle = startAngle + ratio * sweepAngle;
 
-  /* SVG arc hesabı */
-  const r      = 80;
-  const cx     = 100;
-  const cy     = 100;
+  const r = 74;
+  const cx = 96;
+  const cy = 96;
 
-  function noktaHesapla(derece) {
-    const rad = (derece * Math.PI) / 180;
+  function pointAt(deg, radius = r) {
+    const rad = (deg * Math.PI) / 180;
     return {
-      x: cx + r * Math.cos(rad),
-      y: cy + r * Math.sin(rad),
+      x: cx + radius * Math.cos(rad),
+      y: cy + radius * Math.sin(rad),
     };
   }
 
-  function arcPath(baslangic, bitis) {
-    const b = noktaHesapla(baslangic);
-    const e = noktaHesapla(bitis);
-    const buyukArc = bitis - baslangic > 180 ? 1 : 0;
-    return `M ${b.x} ${b.y} A ${r} ${r} 0 ${buyukArc} 1 ${e.x} ${e.y}`;
+  function arcPath(start, end) {
+    const b = pointAt(start);
+    const e = pointAt(end);
+    const largeArc = end - start > 180 ? 1 : 0;
+    return `M ${b.x} ${b.y} A ${r} ${r} 0 ${largeArc} 1 ${e.x} ${e.y}`;
   }
 
-  const ibre = noktaHesapla(aci);
+  const needle = pointAt(angle, r - 6);
 
   return (
-    <div style={{ textAlign: "center" }}>
-      <svg width="200" height="200" viewBox="0 0 200 200">
-        {/* arka plan arc */}
+    <div style={{ textAlign: "center", width: "172px" }}>
+      <svg width="172" height="162" viewBox="0 0 192 180">
         <path
-          d={arcPath(aci_baslangic, aci_baslangic + aci_aralik)}
+          d={arcPath(startAngle, startAngle + sweepAngle)}
           fill="none"
-          stroke="#333"
-          strokeWidth="12"
-          strokeLinecap="round"
+          stroke="#1f242c"
+          strokeWidth="8"
+          strokeLinecap="butt"
         />
-        {/* dolu arc */}
-        <path
-          d={arcPath(aci_baslangic, aci)}
-          fill="none"
-          stroke="#555"
-          strokeWidth="12"
-          strokeLinecap="round"
-        />
-        {/* ibre */}
+        {ratio > 0 && (
+          <path
+            d={arcPath(startAngle, angle)}
+            fill="none"
+            stroke={renk}
+            strokeWidth="8"
+            strokeLinecap="butt"
+          />
+        )}
         <line
           x1={cx}
           y1={cy}
-          x2={ibre.x}
-          y2={ibre.y}
-          stroke="#888"
-          strokeWidth="1.5"
-          strokeLinecap="round"
+          x2={needle.x}
+          y2={needle.y}
+          stroke="#e6e9ef"
+          strokeWidth="2"
         />
-        {/* merkez nokta */}
-        <circle cx={cx} cy={cy} r="3" fill="#555" />
-        {/* değer */}
-        <text x={cx} y={cy + 30} textAnchor="middle" fill="white" fontSize="22" fontWeight="bold">
-          {value}
+        <circle cx={cx} cy={cy} r="4" fill={renk} />
+        <text
+          x={cx}
+          y={cy + 34}
+          textAnchor="middle"
+          fill="#e6e9ef"
+          fontSize="22"
+          fontWeight="600"
+          className="mono"
+        >
+          {safeValue}
         </text>
-        <text x={cx} y={cy + 48} textAnchor="middle" fill="#aaa" fontSize="11">
+        <text
+          x={cx}
+          y={cy + 52}
+          textAnchor="middle"
+          fill="#555d6b"
+          fontSize="11"
+          className="mono"
+        >
           {unit}
         </text>
       </svg>
-      <div style={{ color: "#aaa", fontSize: "14px", marginTop: "-8px" }}>{label}</div>
+      <div
+        className="mono"
+        style={{ color: "#8b94a3", fontSize: "11px", letterSpacing: "1.5px", marginTop: "-6px" }}
+      >
+        {label}
+      </div>
     </div>
   );
 }

@@ -16,8 +16,28 @@
 #include <windows.h>
 
 #define ANOMALI_LOG  "logs/anomali.log"
+#define CMD_DOSYA    "logs/can_cmd.txt"
 #define JSON_DOSYA   "dashboard/public/can_dashboard.json"
 #define ADIM_MS      100
+
+static void komut_isle(CANFuzzer *fuzzer, int *auto_fuzz)
+{
+    FILE *f = fopen(CMD_DOSYA, "r");
+    char buf[32];
+    if (f == NULL)
+        return;
+
+    if (fgets(buf, sizeof(buf), f) != NULL) {
+        if (strncmp(buf, "FUZZ_0", 6) == 0)      fuzzer_gonder(fuzzer, FUZZ_GECERSIZ_DLC);
+        else if (strncmp(buf, "FUZZ_1", 6) == 0) fuzzer_gonder(fuzzer, FUZZ_BILINMEYEN_ID);
+        else if (strncmp(buf, "FUZZ_2", 6) == 0) fuzzer_gonder(fuzzer, FUZZ_DEGER_TASMA);
+        else if (strncmp(buf, "FUZZ_3", 6) == 0) fuzzer_gonder(fuzzer, FUZZ_FLOOD);
+        else if (strncmp(buf, "AUTO_ON", 7) == 0)  *auto_fuzz = 1;
+        else if (strncmp(buf, "AUTO_OFF", 8) == 0) *auto_fuzz = 0;
+    }
+    fclose(f);
+    remove(CMD_DOSYA);
+}
 
 int main()
 {
@@ -34,6 +54,7 @@ int main()
     CANDetector   detector;
     CANLogger     anomali_logger;
     int           adim = 0, i;
+    int           auto_fuzz = 1;
     double        timestamp;
     DashboardVeri v;
 
@@ -71,8 +92,10 @@ int main()
         kabin_guncelle(&kabin);
         lastik_guncelle(&lastik);
 
-        if (adim % 50 == 0)
+        if (auto_fuzz && adim % 50 == 0)
             fuzzer_gonder(&fuzzer, (adim / 50) % 5);
+
+        komut_isle(&fuzzer, &auto_fuzz);
 
         while (bus_arbitration_calistir(&bus) != -1)
             ;
