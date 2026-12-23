@@ -11,7 +11,8 @@
 #define ANOMALI_DEGER_ARALIK   3
 #define ANOMALI_FLOOD          4
 
-#define MAX_TAKIP_ID 32
+#define MAX_TAKIP_ID    32
+#define MAX_SON_ANOMALI 8
 
 /* flood tespiti icin id basina mesaj sayaci */
 typedef struct {
@@ -21,9 +22,19 @@ typedef struct {
 } IDSayac;
 
 typedef struct {
-    IDSayac    sayaclar[MAX_TAKIP_ID];
-    CANLogger  *logger;         /* anomalileri log'a da yaz */
-    int        toplam_anomali;
+    double       timestamp;
+    unsigned int id;
+    int          dlc;
+    int          tip;
+    char         aciklama[48];
+} AnomaliKayit;
+
+typedef struct {
+    IDSayac      sayaclar[MAX_TAKIP_ID];
+    AnomaliKayit son_anomaliler[MAX_SON_ANOMALI];
+    int          son_anomali_sayisi;
+    CANLogger    *logger;         /* anomalileri log'a da yaz */
+    int          toplam_anomali;
 } CANDetector;
 
 void detector_baslat(CANDetector *detector, CANLogger *logger);

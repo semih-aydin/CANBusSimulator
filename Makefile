@@ -10,18 +10,21 @@ ORTAK = $(SRC)/can_frame.c $(SRC)/can_bus.c $(SRC)/can_node.c \
         $(SRC)/ecu_kabin.c $(SRC)/ecu_lastik.c
 
 # varsayilan hedef: derle
-all: sim test
+all: sim check
 
 sim:
+	if not exist $(BIN) mkdir $(BIN)
+	if not exist $(LOGS) mkdir $(LOGS)
 	$(GCC) $(FLAGS) -o $(BIN)/can_sim.exe \
 		$(SRC)/main.c $(ORTAK) \
-		$(SRC)/can_json.c
+		$(SRC)/can_logger.c $(SRC)/can_fuzzer.c $(SRC)/can_detector.c $(SRC)/can_json.c
 
-test:
-	$(GCC) $(FLAGS) -o $(BIN)/can_test.exe \
-		$(SRC)/main.c $(ORTAK) \
-		$(SRC)/can_logger.c $(SRC)/can_parser.c \
-		$(SRC)/can_fuzzer.c $(SRC)/can_detector.c
+check:
+	if not exist $(BIN) mkdir $(BIN)
+	$(GCC) $(FLAGS) -I$(SRC) -o $(BIN)/can_unittest.exe \
+		tests/test_can.c $(ORTAK) \
+		$(SRC)/can_logger.c $(SRC)/can_fuzzer.c $(SRC)/can_detector.c $(SRC)/can_json.c
+	$(BIN)\can_unittest.exe
 
 # derle + calistir
 run: sim

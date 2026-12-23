@@ -8,8 +8,9 @@
 void detector_baslat(CANDetector *detector, CANLogger *logger)
 {
     int i;
-    detector->logger         = logger;
-    detector->toplam_anomali = 0;
+    detector->logger             = logger;
+    detector->toplam_anomali     = 0;
+    detector->son_anomali_sayisi = 0;
     for (i = 0; i < MAX_TAKIP_ID; i++)
         detector->sayaclar[i].dolu = 0;
 }
@@ -38,14 +39,31 @@ static IDSayac *sayac_bul(CANDetector *detector, unsigned int id)
 }
 
 static void anomali_logla(CANDetector *detector, CANFrame *frame,
-                          double timestamp, const char *aciklama)
+                          double timestamp, int tip, const char *aciklama)
 {
+    int i;
+    AnomaliKayit *kayit;
+
     printf("[ANOMALI] t=%.3f | ID: 0x%X | DLC: %d | %s\n",
            timestamp, frame->id, frame->dlc, aciklama);
 
     /* anomaliyi log dosyasina da yaz */
     if (detector->logger != NULL)
         logger_yaz(detector->logger, frame, timestamp);
+
+    /* son anomaliler listesini kaydirarak guncelle (en yeni en basta) */
+    for (i = MAX_SON_ANOMALI - 1; i > 0; i--)
+        detector->son_anomaliler[i] = detector->son_anomaliler[i - 1];
+
+    kayit = &detector->son_anomaliler[0];
+    kayit->timestamp = timestamp;
+    kayit->id        = frame->id;
+    kayit->dlc       = frame->dlc;
+    kayit->tip       = tip;
+    snprintf(kayit->aciklama, sizeof(kayit->aciklama), "%s", aciklama);
+
+    if (detector->son_anomali_sayisi < MAX_SON_ANOMALI)
+        detector->son_anomali_sayisi++;
 
     detector->toplam_anomali++;
 }
@@ -58,7 +76,7 @@ int detector_kontrol(CANDetector *detector, CANFrame *frame, double timestamp)
     /* --- Kural 1: DLC 8'den buyuk olamaz --- */
     if (frame->dlc > 8) {
         anomali_logla(detector, frame, timestamp,
-                      "Gecersiz DLC");
+                      ANOMALI_GECERSIZ_DLC, "Gecersiz DLC");
         return ANOMALI_GECERSIZ_DLC;
     }
 
@@ -74,7 +92,7 @@ int detector_kontrol(CANDetector *detector, CANFrame *frame, double timestamp)
         frame->id != ID_KABIN        &&
         frame->id != ID_LASTIK) {
         anomali_logla(detector, frame, timestamp,
-                      "Bilinmeyen ID");
+                      ANOMALI_BILINMEYEN_ID, "Bilinmeyen ID");
         return ANOMALI_BILINMEYEN_ID;
     }
 
@@ -83,7 +101,7 @@ int detector_kontrol(CANDetector *detector, CANFrame *frame, double timestamp)
         rpm = (frame->data[0] << 8) | frame->data[1];
         if (rpm < RPM_MIN || rpm > RPM_MAX) {
             anomali_logla(detector, frame, timestamp,
-                          "RPM aralik disi");
+                          ANOMALI_DEGER_ARALIK, "RPM aralik disi");
             return ANOMALI_DEGER_ARALIK;
         }
     }
@@ -91,7 +109,7 @@ int detector_kontrol(CANDetector *detector, CANFrame *frame, double timestamp)
     if (frame->id == ID_MOTOR_SICAK && frame->dlc == DLC_MOTOR_SICAK) {
         if (frame->data[0] > SICAK_MAX) {
             anomali_logla(detector, frame, timestamp,
-                          "Sicaklik aralik disi");
+                          ANOMALI_DEGER_ARALIK, "Sicaklik aralik disi");
             return ANOMALI_DEGER_ARALIK;
         }
     }
@@ -99,7 +117,7 @@ int detector_kontrol(CANDetector *detector, CANFrame *frame, double timestamp)
     if (frame->id == ID_MOTOR_YAKIT && frame->dlc == DLC_MOTOR_YAKIT) {
         if (frame->data[0] > YAKIT_MAX) {
             anomali_logla(detector, frame, timestamp,
-                          "Yakit aralik disi");
+                          ANOMALI_DEGER_ARALIK, "Yakit aralik disi");
             return ANOMALI_DEGER_ARALIK;
         }
     }
@@ -110,7 +128,7 @@ int detector_kontrol(CANDetector *detector, CANFrame *frame, double timestamp)
         sayac->sayac++;
         if (sayac->sayac > FLOOD_ESIGI) {
             anomali_logla(detector, frame, timestamp,
-                          "Flood saldirisi");
+                          ANOMALI_FLOOD, "Flood saldirisi");
             return ANOMALI_FLOOD;
         }
     }

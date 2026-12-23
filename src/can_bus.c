@@ -4,8 +4,9 @@
 void bus_baslat(CANBus *bus)
 {
     int i;
-    bus->yazi_indeksi   = 0;
-    bus->toplam_mesaj   = 0;
+    bus->yazi_indeksi    = 0;
+    bus->toplam_mesaj    = 0;
+    bus->dusurulen_mesaj = 0;
     bus->bekleyen_sayisi = 0;
     for (i = 0; i < BUS_KUYRUK_BOYUTU; i++)
         bus->dolu[i] = 0;
@@ -17,8 +18,10 @@ int bus_gonder_iste(CANBus *bus, CANFrame *frame, int gonderici_node_id)
 {
     int i;
 
-    if (bus->bekleyen_sayisi >= MAX_BEKLEYEN)
+    if (bus->bekleyen_sayisi >= MAX_BEKLEYEN) {
+        bus->dusurulen_mesaj++;
         return -1;
+    }
 
     /* bos slot bul */
     for (i = 0; i < MAX_BEKLEYEN; i++) {

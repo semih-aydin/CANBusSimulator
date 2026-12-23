@@ -56,6 +56,10 @@ int main()
     printf("CAN Bus Simulator baslatildi.\n");
 
     while (1) {
+        int onceki_toplam = bus.toplam_mesaj;
+        int yeni_sayisi;
+        int son_adet;
+
         adim++;
         timestamp = adim * (ADIM_MS / 1000.0);
 
@@ -73,29 +77,49 @@ int main()
         while (bus_arbitration_calistir(&bus) != -1)
             ;
 
-        for (i = 0; i < BUS_KUYRUK_BOYUTU; i++)
-            if (bus.dolu[i])
-                detector_kontrol(&detector, &bus.slots[i], timestamp);
+        /* Yalnizca bu adimda bus'a eklenen yeni frame'leri kontrol et */
+        yeni_sayisi = bus.toplam_mesaj - onceki_toplam;
+        if (yeni_sayisi > BUS_KUYRUK_BOYUTU)
+            yeni_sayisi = BUS_KUYRUK_BOYUTU;
+        for (i = 0; i < yeni_sayisi; i++) {
+            int idx = (bus.yazi_indeksi - yeni_sayisi + i + BUS_KUYRUK_BOYUTU) % BUS_KUYRUK_BOYUTU;
+            if (bus.dolu[idx])
+                detector_kontrol(&detector, &bus.slots[idx], timestamp);
+        }
 
         detector_sayac_sifirla(&detector);
         dashboard_oku(&dashboard);
 
-        v.rpm              = dashboard.rpm;
-        v.hiz              = dashboard.tekerlek_hizi[0];
-        v.sicaklik         = dashboard.sicaklik;
-        v.yakit            = dashboard.yakit;
-        v.abs              = dashboard.abs_devrede;
-        v.fren             = dashboard.fren_aktif;
-        v.airbag_aktif     = dashboard.airbag_aktif;
-        v.klima_hedef      = dashboard.klima_hedef;
-        v.klima_kompressor = dashboard.klima_kompressor;
-        v.direksiyon_aci   = dashboard.direksiyon_aci;
-        v.ic_sicaklik      = dashboard.ic_sicaklik;
-        v.dis_sicaklik     = dashboard.dis_sicaklik;
-        v.lastik[0]        = dashboard.lastik[0];
-        v.lastik[1]        = dashboard.lastik[1];
-        v.lastik[2]        = dashboard.lastik[2];
-        v.lastik[3]        = dashboard.lastik[3];
+        v.rpm               = dashboard.rpm;
+        v.hiz               = dashboard.tekerlek_hizi[0];
+        v.sicaklik          = dashboard.sicaklik;
+        v.yakit             = dashboard.yakit;
+        v.abs               = dashboard.abs_devrede;
+        v.fren              = dashboard.fren_aktif;
+        v.airbag_aktif      = dashboard.airbag_aktif;
+        v.klima_hedef       = dashboard.klima_hedef;
+        v.klima_kompressor  = dashboard.klima_kompressor;
+        v.direksiyon_aci    = dashboard.direksiyon_aci;
+        v.ic_sicaklik       = dashboard.ic_sicaklik;
+        v.dis_sicaklik      = dashboard.dis_sicaklik;
+        v.lastik[0]         = dashboard.lastik[0];
+        v.lastik[1]         = dashboard.lastik[1];
+        v.lastik[2]         = dashboard.lastik[2];
+        v.lastik[3]         = dashboard.lastik[3];
+        v.toplam_mesaj      = bus.toplam_mesaj;
+        v.dusurulen_mesaj   = bus.dusurulen_mesaj;
+        v.toplam_anomali    = detector.toplam_anomali;
+        v.fuzzer_gonderilen = fuzzer.toplam_gonderilen;
+        v.anomaliler        = detector.son_anomaliler;
+        v.anomali_sayisi    = detector.son_anomali_sayisi;
+
+        son_adet = bus.toplam_mesaj < JSON_MAX_FRAMES ? bus.toplam_mesaj : JSON_MAX_FRAMES;
+        v.son_frame_sayisi = 0;
+        for (i = 0; i < son_adet; i++) {
+            int idx = (bus.yazi_indeksi - 1 - i + BUS_KUYRUK_BOYUTU) % BUS_KUYRUK_BOYUTU;
+            if (bus.dolu[idx])
+                v.son_frameler[v.son_frame_sayisi++] = bus.slots[idx];
+        }
         json_yaz(JSON_DOSYA, &v);
 
         Sleep(ADIM_MS);

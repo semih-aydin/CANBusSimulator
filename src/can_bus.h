@@ -19,6 +19,7 @@ typedef struct {
     int           dolu[BUS_KUYRUK_BOYUTU];
     int           yazi_indeksi;
     int           toplam_mesaj;
+    int           dusurulen_mesaj;
     BekleyenMesaj bekleyenler[MAX_BEKLEYEN]; /* arbitration kuyruğu */
     int           bekleyen_sayisi;
 } CANBus;
